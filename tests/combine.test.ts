@@ -70,3 +70,19 @@ describe("buildCombos", () => {
     expect(combos[1].shares).toEqual({ A: 3040, B: 3150 });
   });
 });
+
+describe("mergeRoomsPerFamily", () => {
+  it("tiene solo gli hotel disponibili per tutte le famiglie e somma i prezzi", async () => {
+    const { mergeRoomsPerFamily } = await import("@/lib/combine");
+    const h = (id: string, total: number, offers: { source: string; pricePerNight?: number }[] = []) => ({
+      ...stay(id, total), kind: "hotel" as const, pricePerNight: total / 7, offers,
+    });
+    const merged = mergeRoomsPerFamily([
+      [h("a", 1400, [{ source: "Booking.com", pricePerNight: 200 }, { source: "Expedia", pricePerNight: 210 }]), h("b", 1000)],
+      [h("a", 2100, [{ source: "Booking.com", pricePerNight: 300 }])],
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ id: "a", name: "a (2 camere)", totalPrice: 3500, pricePerNight: 500 });
+    expect(merged[0].offers).toEqual([{ source: "Booking.com", pricePerNight: 500 }]);
+  });
+});
