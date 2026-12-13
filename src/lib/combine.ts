@@ -263,3 +263,30 @@ export function mergeRoomsPerFamily(perFamily: StayOption[][]): StayOption[] {
   }
   return out;
 }
+
+/**
+ * Divide un gruppo in camere da massimo 6 persone, ognuna con almeno un adulto.
+ * Usato dal server quando riceve una ricerca hotel troppo numerosa.
+ * Restituisce undefined se non ci sono abbastanza adulti.
+ */
+export function splitParty(
+  adults: number,
+  childrenAges: number[],
+  max = MAX_TRAVELERS_PER_HOTEL_SEARCH,
+): { adults: number; childrenAges: number[] }[] | undefined {
+  const total = adults + childrenAges.length;
+  const rooms = Math.max(1, Math.ceil(total / max));
+  if (adults < rooms) return undefined;
+  const parts = Array.from({ length: rooms }, (_, i) => ({
+    adults: Math.floor(adults / rooms) + (i < adults % rooms ? 1 : 0),
+    childrenAges: [] as number[],
+  }));
+  for (const age of childrenAges) {
+    const target = parts
+      .filter((p) => p.adults + p.childrenAges.length < max)
+      .sort((a, b) => a.adults + a.childrenAges.length - (b.adults + b.childrenAges.length))[0];
+    if (!target) return undefined;
+    target.childrenAges.push(age);
+  }
+  return parts;
+}
