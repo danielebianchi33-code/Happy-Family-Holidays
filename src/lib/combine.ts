@@ -225,3 +225,41 @@ export function buildCombos(input: {
   combos.sort((a, b) => a.total - b.total);
   return combos.slice(0, input.limit ?? 60);
 }
+
+/** Google Hotels accetta al massimo 6 viaggiatori per ricerca. */
+export const MAX_TRAVELERS_PER_HOTEL_SEARCH = 6;
+
+/**
+ * Unisce le ricerche hotel fatte famiglia per famiglia (una camera ciascuna):
+ * tiene solo le strutture disponibili per tutte le famiglie e somma i prezzi.
+ * Una struttura trovata per una sola famiglia viene scartata, perché non c'è
+ * conferma di disponibilità per l'altra.
+ */
+export function mergeRoomsPerFamily(perFamily: StayOption[][]): StayOption[] {
+  if (perFamily.length === 0) return [];
+  if (perFamily.length === 1) return perFamily[0];
+  const [first, ...rest] = perFamily;
+  const out: StayOption[] = [];
+  for (const s of first) {
+    const matches = rest.map((list) => list.find((x) => x.id === s.id));
+    if (matches.some((m) => !m)) continue;
+    const all = [s, ...(matches as StayOption[])];
+    const sumOpt = (vals: (number | undefined)[]) =>
+      vals.every((v) => v !== undefined) ? round2(vals.reduce((a, v) => a + (v as number), 0)) : undefined;
+    out.push({
+      ...s,
+      name: `${s.name} (${all.length} camere)`,
+      totalPrice: round2(all.reduce((a, x) => a + x.totalPrice, 0)),
+      pricePerNight: sumOpt(all.map((x) => x.pricePerNight)),
+      // I prezzi per portale si riferiscono a una sola camera: si mostrano solo se presenti per tutte.
+      offers: s.offers
+        .map((o) => {
+          const others = matches.map((m) => m!.offers.find((x) => x.source === o.source));
+          if (others.some((x) => !x)) return undefined;
+          return { source: o.source, pricePerNight: sumOpt([o.pricePerNight, ...others.map((x) => x!.pricePerNight)]) };
+        })
+        .filter((o): o is { source: string; pricePerNight: number | undefined } => Boolean(o)),
+    });
+  }
+  return out;
+}

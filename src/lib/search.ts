@@ -1,3 +1,4 @@
+import { MAX_TRAVELERS_PER_HOTEL_SEARCH, mergeRoomsPerFamily } from "./combine";
 import type { Family, FlightOption, StayOption, Trip } from "./types";
 
 /** Orchestrazione lato client delle ricerche: una chiamata per (famiglia, aeroporto) + alloggi. */
@@ -64,23 +65,31 @@ export async function runSearch(
   }
 
   const kinds: ("hotel" | "rental")[] = trip.stayKind === "both" ? ["hotel", "rental"] : [trip.stayKind];
+  const stayBody = (group: Family[], kind: "hotel" | "rental") => ({
+    query: trip.stayQuery,
+    checkIn: trip.departDate,
+    checkOut: trip.returnDate,
+    adults: group.reduce((a, f) => a + f.adults, 0),
+    childrenAges: group.flatMap((f) => f.childrenAges),
+    currency: trip.currency,
+    kind,
+    minBedrooms: trip.minBedrooms,
+  });
+  const people = (group: Family[]) => group.reduce((a, f) => a + f.adults + f.childrenAges.length, 0);
+
   for (const kind of kinds) {
+    const label = kind === "hotel" ? "Hotel" : "Case vacanza";
+    // Hotel: oltre 6 persone Google Hotels rifiuta la ricerca, quindi si cerca una
+    // camera per famiglia e si tengono le strutture disponibili per tutte.
+    const perFamily = kind === "hotel" && families.length > 1 && people(families) > MAX_TRAVELERS_PER_HOTEL_SEARCH;
     tasks.push(() =>
-      post<{ stays: StayOption[] }>(
-        "/api/stays",
-        {
-          query: trip.stayQuery,
-          checkIn: trip.departDate,
-          checkOut: trip.returnDate,
-          adults: families.reduce((a, f) => a + f.adults, 0),
-          childrenAges: families.flatMap((f) => f.childrenAges),
-          currency: trip.currency,
-          kind,
-          minBedrooms: trip.minBedrooms,
-        },
-        accessCode,
+      (perFamily
+        ? Promise.all(
+            families.map((f) => post<{ stays: StayOption[] }>("/api/stays", stayBody([f], kind), accessCode).then((r) => r.stays)),
+          ).then((lists) => ({ stays: mergeRoomsPerFamily(lists) }))
+        : post<{ stays: StayOption[] }>("/api/stays", stayBody(families, kind), accessCode)
       ).catch((e: Error) => {
-        throw new Error(`${kind === "hotel" ? "Hotel" : "Case vacanza"}: ${e.message}`);
+        throw new Error(`${label}: ${e.message}`);
       }),
     );
   }
