@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef9f8;
+  --color-brand-100: #d5f0ee;
+  --color-brand-500: #14a39a;
+  --color-brand-600: #0e857e;
+  --color-brand-700: #0d6a65;
+  --color-sun-400: #fbbf24;
+  --color-coral-500: #f26b5b;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-slate-50 text-slate-800 antialiased; }
+
+@utility card { @apply rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/70; }
+@utility label { @apply mb-1 block text-sm font-medium text-slate-600; }
+@utility input { @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+@utility btn-ghost { @apply btn bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50; }
+@utility chip { @apply rounded-full px-3 py-1.5 text-sm font-medium ring-1 transition; }
+@utility chip-on { @apply chip bg-brand-600 text-white ring-brand-600; }
+@utility chip-off { @apply chip bg-white text-slate-700 ring-slate-300 hover:bg-slate-50; }
+@utility badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
