@@ -86,3 +86,18 @@ describe("mergeRoomsPerFamily", () => {
     expect(merged[0].offers).toEqual([{ source: "Booking.com", pricePerNight: 500 }]);
   });
 });
+
+describe("splitParty", () => {
+  it("divide 4 adulti e 4 bambini in 2 camere da 4", async () => {
+    const { splitParty } = await import("@/lib/combine");
+    const parts = splitParty(4, [4, 8, 1, 6])!;
+    expect(parts).toHaveLength(2);
+    expect(parts.every((p) => p.adults >= 1 && p.adults + p.childrenAges.length <= 6)).toBe(true);
+    expect(parts.flatMap((p) => p.childrenAges).sort()).toEqual([1, 4, 6, 8]);
+  });
+  it("non divide gruppi piccoli e rifiuta camere senza adulti", async () => {
+    const { splitParty } = await import("@/lib/combine");
+    expect(splitParty(2, [3, 5])).toHaveLength(1);
+    expect(splitParty(1, [1, 2, 3, 4, 5, 6, 7])).toBeUndefined();
+  });
+});

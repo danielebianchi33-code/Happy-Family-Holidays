@@ -1,5 +1,5 @@
 /* Service worker: app shell offline, API sempre dalla rete (i prezzi non vanno mai serviti da cache vecchia). */
-const CACHE = "hfh-shell-v1";
+const CACHE = "hfh-shell-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (e) => {
