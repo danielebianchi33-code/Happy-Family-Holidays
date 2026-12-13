@@ -56,7 +56,7 @@ npm run build
 ```
 
 ## Deployment (Vercel)
-1. Importa il repository su Vercel (framework Next.js rilevato automaticamente).
+1. Importa il repository su Vercel. Il file `vercel.json` imposta il framework su Next.js anche se il progetto è stato importato quando il repository era ancora vuoto (in quel caso Vercel sceglie "Other" e il sito risponde 404).
 2. Imposta `SERPAPI_API_KEY` e `APP_ACCESS_CODE` nelle Environment Variables.
 3. Deploy. L'app è installabile da Safari/Chrome ("Aggiungi a schermata Home").
 
